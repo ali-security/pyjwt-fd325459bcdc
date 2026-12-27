@@ -165,6 +165,24 @@ class TestAlgorithms:
             with pytest.raises(InvalidKeyError):
                 algo.from_jwk(keyfile.read())
 
+    @pytest.mark.parametrize("empty_key", ["", b""])
+    def test_hmac_prepare_key_rejects_empty_key(self, empty_key):
+        algo = HMACAlgorithm(HMACAlgorithm.SHA256)
+
+        with pytest.raises(InvalidKeyError, match="must not be empty"):
+            algo.prepare_key(empty_key)
+
+    def test_hmac_prepare_key_rejects_jwk_json_with_leading_whitespace(self):
+        # The JWK pre-filter must not be bypassable by padding the JSON
+        # document with whitespace that json.loads() happily ignores.
+        algo = HMACAlgorithm(HMACAlgorithm.SHA256)
+
+        with open(key_path("jwk_rsa_pub.json"), "rb") as keyfile:
+            jwk_bytes = keyfile.read()
+
+        with pytest.raises(InvalidKeyError, match="looks like a JWK"):
+            algo.prepare_key(b" \t\r\n" + jwk_bytes)
+
     @pytest.mark.parametrize(
         "jwk_file",
         [

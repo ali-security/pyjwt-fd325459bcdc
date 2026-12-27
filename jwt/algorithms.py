@@ -285,6 +285,9 @@ class HMACAlgorithm(Algorithm):
     def prepare_key(self, key: str | bytes) -> bytes:
         key_bytes = force_bytes(key)
 
+        if len(key_bytes) == 0:
+            raise InvalidKeyError("HMAC key must not be empty.")
+
         if (
             is_pem_format(key_bytes)
             or is_ssh_key(key_bytes)
